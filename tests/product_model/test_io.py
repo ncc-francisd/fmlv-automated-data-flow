@@ -233,6 +233,29 @@ def test_the_upload_carries_the_automatic_column_in_bn(tmp_path) -> None:
     assert "active" not in header, "still read-only, still never written"
 
 
+def test_inserting_bn_pushed_images_to_bp_as_the_export_does(tmp_path) -> None:
+    """The column was **inserted**, so everything to its right moved one place.
+
+    This is the half of the change that could lose data silently. `images` is carried
+    through from the export untouched — if our file still had it in BO where the site
+    expects BP, an upload would either be rejected or would write the image list into
+    `latest_model_id` and blank every product's photographs. A Coachman export checked on
+    30 November 2026 reads BN `automatic_available`, BO `latest_model_id`, BP `images`,
+    BQ `archived`, BR `active`, and this is that, minus the read-only `active`.
+    """
+    path = tmp_path / "upload.csv"
+    io.write_csv([Motorhome(manufacturer="X")], path, columns=schema.UPLOAD_COLUMNS)
+
+    header = path.read_text(encoding="utf-8-sig").splitlines()[0].split(",")
+
+    assert header[64] == "automatic_price_min_range_pounds", "BM"
+    assert header[65] == "automatic_available", "BN"
+    assert header[66] == "latest_model_id", "BO"
+    assert header[67] == "images", "BP"
+    assert header[68] == "archived", "BQ"
+    assert len(header) == 69, "BR is `active`, which an upload never carries"
+
+
 def test_the_upload_and_the_round_trip_are_now_the_same_columns(tmp_path) -> None:
     """With nothing held back, the narrowed set and the full set are identical."""
     path = tmp_path / "all.csv"
