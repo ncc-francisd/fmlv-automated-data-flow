@@ -2865,9 +2865,10 @@ through clean** — so the arrangement is settled and the remaining caravan adap
 the field up. The 65-column file is what a caravan run produces from now on.
 
 `caravan_schema.OUTSIDE_FMLV_TEMPLATE` is what holds it out of `UPLOAD_COLUMNS`, and it is
-not the same thing as the motorhome schema's `NOT_YET_IN_UPLOAD_TEMPLATE`: that one holds
-back a column Steadfast have built but not released, is temporary, and is kept out of
-*both* files so nobody pastes it in early.
+not the same thing as the motorhome schema's `NOT_YET_IN_UPLOAD_TEMPLATE`: that one held
+back a column Steadfast had built but not released, which is temporary by nature — it was
+emptied on 30 November 2026 when they released column BN, and the mechanism remains for
+the next one. This one is permanent.
 
 Three rules, all the requester's, 9 November 2026:
 
@@ -3457,6 +3458,14 @@ FMLV's own data argues against it: Rimor's first export under the new template c
 and note that *"6-speed manual gearbox"* is **not** one, because naming the standard
 gearbox says nothing about the options list.
 
+**Column BN is live, as of 30 November 2026.** It was held out of every upload from the
+day it was added, because Steadfast had built the column but not released it and a file
+carrying it was rejected — see `schema.NOT_YET_IN_UPLOAD_TEMPLATE`, now empty. A Nova
+export of Atom downloaded that morning settles the position the 3 November note could
+only assume: the export is **70 columns with `automatic_available` at BN**, and `COLUMNS`
+is byte-identical to that header minus the read-only `active`. Uploads now carry all 69
+columns, and the blank third state is written as a blank cell.
+
 **Read the whole page, not the specification table.** The gearbox belongs to the base
 vehicle, so it is rarely in the table describing the conversion: Globe-Traveller print
 `Automatic gearbox` twelve times on a model page and not once in the spec table.
@@ -3528,9 +3537,10 @@ Three things follow:
   is the inheritance error under its own name.
 - **An automatic-only model fills them with its own single price.** Landseer's PHEV is a
   *1 Speed Automatic* with no manual offered, so its one price is both `rrp_pounds` and
-  `automatic.rrp_pounds`. That looks like duplication and is not: `automatic_available` is
-  held back from uploads until Steadfast release column BN, so these columns are what puts
-  an automatic-only product into FMLV's automatic filter today.
+  `automatic.rrp_pounds`. That looks like duplication and is not: the two carry different
+  claims, one the model's price and one the automatic's. Until 30 November 2026 these
+  columns were also the *only* thing putting an automatic-only product into FMLV's
+  automatic filter, because `automatic_available` was held out of uploads.
 - **This does not weaken the identical-uplift rule above.** A gearbox priced at one uplift
   across a range is still an option rather than a model — it just happens to be an option
   FMLV has four columns for.

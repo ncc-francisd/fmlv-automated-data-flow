@@ -851,10 +851,12 @@ def test_a_whole_run_carrying_a_gearbox_decision_generates_its_csv(
 
     [product] = result.motorhomes
     assert product.automatic_available is True
-    # Held back from the upload itself until FMLV's template carries column BN, so the
-    # proof it was applied is the readable copy plus the model. See
-    # `schema.NOT_YET_IN_UPLOAD_TEMPLATE`.
-    assert result.path.exists()
+    # Written into the upload itself since Steadfast released column BN on 30 November
+    # 2026 — see `schema.NOT_YET_IN_UPLOAD_TEMPLATE`. While it was held back, the only
+    # proof the decision had been applied was the readable copy plus the model.
+    header, *body = result.path.read_text(encoding="utf-8-sig").splitlines()[2:]
+    assert header.split(",").index("automatic_available") == 65, "column BN, 1-indexed"
+    assert body[0].split(",")[65] == "Yes"
 
 
 # --- The maximum nose weight, for TowCheck ----------------------------------------------

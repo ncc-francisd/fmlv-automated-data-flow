@@ -142,16 +142,21 @@ IN_SCOPE: frozenset[str] = _load_in_scope()
 
 #: Columns this schema knows but the **live** FMLV upload template does not carry yet.
 #:
-#: `automatic_available` is column BN of the template Steadfast have built but not yet
-#: released. Until they do, an upload carrying it has one column too many and the site
-#: rejects the file, so the reviewer was deleting column BN out of every upload by hand
-#: before sending it — a step that has to be done exactly right on a 69-column sheet.
+#: **Empty since 30 November 2026.** `automatic_available` was held here from 3 November,
+#: while Steadfast had built column BN but not released it: an upload carrying it had one
+#: column too many and the site rejected the file, so the reviewer was deleting BN out of
+#: every upload by hand. Steadfast have now released it, and an upload must carry it.
 #:
-#: Holding it back here instead means the column is read from an export the moment one
-#: carries it, is proposed and reviewed as normal, and is simply not written out. **When
-#: Steadfast go live, empty this set** — that is the whole switch, and the tests in
+#: The switch was made against a real Nova export — Atom, downloaded 30 November 2026 —
+#: which settles the one thing 3 November could only assume. That export is 70 columns
+#: with `automatic_available` at **BN**, and `COLUMNS` above is byte-identical to its
+#: header minus the read-only `active`. So the column we guessed the position of is in
+#: the position we guessed, and the upload can simply carry every column we hold.
+#:
+#: The set stays, empty, as the mechanism: the next column Steadfast build before they
+#: release goes in here and comes out again, and the tests in
 #: `tests/product_model/test_io.py` describe both states.
-NOT_YET_IN_UPLOAD_TEMPLATE: frozenset[str] = frozenset({"automatic_available"})
+NOT_YET_IN_UPLOAD_TEMPLATE: frozenset[str] = frozenset()
 
 #: The columns an upload actually carries, in `COLUMNS` order.
 UPLOAD_COLUMNS: tuple[str, ...] = tuple(

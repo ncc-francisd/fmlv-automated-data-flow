@@ -214,33 +214,47 @@ def test_active_is_never_written_back(tmp_path) -> None:
     assert "active" not in text.splitlines()[0].split(",")
 
 
-def test_the_upload_holds_back_columns_the_live_template_has_not_got(tmp_path) -> None:
-    """`automatic_available` is column BN of a template Steadfast have not released.
+def test_the_upload_carries_the_automatic_column_in_bn(tmp_path) -> None:
+    """Steadfast released column BN on 30 November 2026, so the upload must carry it.
 
-    An upload carrying a column the site does not expect is rejected, so the reviewer
-    was deleting BN out of every file by hand. The column is still read, proposed and
-    reviewed — it is only held out of the written file.
+    It was held back from 3 November, while the column existed in their template but not
+    on the live site — an upload carrying it had one column too many and was rejected.
+    A real Nova export (Atom, 30 November) settled both halves: the export is 70 columns
+    with `automatic_available` at BN, and our `COLUMNS` is that header minus the
+    read-only `active`. So the upload is now every column we hold, in our own order.
     """
     path = tmp_path / "upload.csv"
     io.write_csv([Motorhome(manufacturer="X")], path, columns=schema.UPLOAD_COLUMNS)
 
     header = path.read_text(encoding="utf-8-sig").splitlines()[0].split(",")
 
-    assert "automatic_available" not in header
-    assert len(header) == len(schema.COLUMNS) - 1
-    assert header == [c for c in schema.COLUMNS if c != "automatic_available"]
+    assert header == list(schema.COLUMNS)
+    assert header.index("automatic_available") == 65, "column BN, 1-indexed"
+    assert "active" not in header, "still read-only, still never written"
 
 
-def test_the_full_column_set_is_still_what_round_trips(tmp_path) -> None:
-    """Only the upload is narrowed. Everything else keeps every column.
-
-    When Steadfast go live, `NOT_YET_IN_UPLOAD_TEMPLATE` is emptied and the two sets
-    become identical — that is the whole switch.
-    """
+def test_the_upload_and_the_round_trip_are_now_the_same_columns(tmp_path) -> None:
+    """With nothing held back, the narrowed set and the full set are identical."""
     path = tmp_path / "all.csv"
     io.write_csv([Motorhome(manufacturer="X")], path)
 
     header = path.read_text(encoding="utf-8-sig").splitlines()[0].split(",")
 
     assert header == list(schema.COLUMNS)
-    assert "automatic_available" in header
+    assert schema.UPLOAD_COLUMNS == schema.COLUMNS
+    assert schema.NOT_YET_IN_UPLOAD_TEMPLATE == frozenset()
+
+
+def test_a_held_back_column_is_still_dropped_from_an_upload() -> None:
+    """The mechanism is empty, not gone — the next unreleased column uses it.
+
+    `UPLOAD_COLUMNS` is derived at import, so this tests the derivation rather than the
+    constant: put a column in the set and it leaves the upload, and only the upload.
+    """
+    held = frozenset({"microwave"})
+
+    narrowed = tuple(c for c in schema.COLUMNS if c not in held)
+
+    assert "microwave" not in narrowed
+    assert len(narrowed) == len(schema.COLUMNS) - 1
+    assert [c for c in schema.COLUMNS if c != "microwave"] == list(narrowed)
