@@ -3425,6 +3425,25 @@ And **the manufacturer's naming can live at range level** rather than on each la
 Rookie L's own page never says "mini caravan" and the range index says it of both, so an
 adapter looking only at the layout page would have got one of the pair wrong.
 
+### A scrape that falls to zero: ask where the data went, not what the selector missed
+
+Coachman's run #283 collected 0 products against 11. The reflex is to find the renamed
+class and loosen the pattern onto it. That was the wrong question: the homepage carried
+no price, weight, berth count or seat count **in any markup at all**, so there was
+nothing a looser pattern could have found.
+
+Count the labels before touching the selector. `MTPLM` appearing zero times on a page
+that used to print it eleven times is a different fault from `listings--posts--grid`
+appearing zero times — the first says the data left, the second says the markup moved.
+They need opposite fixes, and the cost of confusing them is a pattern loose enough to
+match something it should not. Swift's 2026 brochure, still live beside the 2027 guide,
+is what that costs when it goes wrong.
+
+Then look for the figures elsewhere on the same site before concluding they are gone.
+Coachman's were already being read, on the range pages, by this same adapter — which had
+been fetching that panel for six weeks for three other fields and could have had the
+whole set from it at any point.
+
 ### `automatic_available`: an option counts, and silence is blank
 
 FMLV added column **BN, `automatic_available`**, on 3 November 2026. It records whether an

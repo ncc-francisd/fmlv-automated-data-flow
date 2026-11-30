@@ -788,3 +788,71 @@ shipping length, which is the gap that took the field out of automated scope.
 `Twin axle` and `Twin Axle` both appear — the Lusso IV capitalises where its three siblings
 do not — so the axle count is matched case-insensitively rather than compared to a literal.
 `VIP 460` is stored in FMLV with a **trailing space** in `model`.
+
+
+## The homepage cards went, and the run collected nothing — 30 November 2026
+
+Run #283 failed: **0 products collected against a baseline of 11**, which the pipeline
+refused to compare rather than proposing the deactivation of every Coachman product.
+
+Coachman rebuilt the homepage. The sections survive — `listings--posts-2-motorhome-8`
+still carries the taxonomy term ID that is the only thing on the page naming a
+motorhome's range — but each one now holds **range tiles**: a logo, a link, and the words
+*"3 Models"*. The per-model specification cards inside them are gone.
+
+Gone, not renamed. On the live page today:
+
+| | occurrences |
+|---|---|
+| `listings--posts` (the sections) | 63 |
+| `listings--posts--grid` (the card) | 0 |
+| `MTPLM` | 0 |
+| `Mass In Running Order` | 0 |
+| `Berths` | 0 |
+| `Travelling seats` | 0 |
+
+So there was nothing to point a loosened pattern at. **The figures had to come from
+somewhere else, and they were already there:** the technical panel on each range page,
+which this adapter has read since 14 October for the three fields the cards never
+carried. It turns out to carry everything — price, berths, travelling seats, length,
+both masses — per model, for all eleven.
+
+`spec_from_panel` now reads the whole set, and `CoachmanProduct` resolves each figure
+**panel first, card second**. Neither source is better data; both are Coachman's own.
+The panel is preferred for being per model, read live from the range page, and still
+there. The card path is kept as a fallback rather than deleted, so a range page that
+loses its panel falls back instead of losing its products.
+
+### Two labels that need choosing between
+
+**`Length`, not `Overall Length`.** Both are printed. `Length` is on all eleven models
+and `Overall Length` is missing from two of them, and where both appear they can
+disagree — the Sportivo 565 TRAQ reads `7445mm` and `7453mm`. `Length` is also what the
+card called the figure FMLV already holds, so preferring it means moving to the panel
+does not propose a millimetre change on every product.
+
+**`Overall Width`, matched exactly.** The panel also carries
+`Overall Width (including mirrors extended)`, and FMLV's width excludes mirrors. A
+prefix match would take the wrong one — and on the Sportivo 565 the mirrors figure is
+`2905mm`, which is that model's *height*, so Coachman's own label there is wrong as well.
+
+### The self-check got better, not worse
+
+The cards used to be a second source: their masses against the panel's `Personal
+Payload`. That cross-source check is gone with them. What replaces it is Coachman's own
+arithmetic inside the panel — `MTPLM - Mass in Running Order` equals the printed
+`Personal Payload` on all ten models that publish one, to the kilogram — and `_reconciles`
+now drops a product where it does not. That catches a 200kg misread the old plausibility
+band passed happily, because 200kg sits comfortably inside 100–2500.
+
+The **Travel Master Imperial 845** publishes no `Personal Payload`. An absent figure
+contradicts nothing, so it falls through to the band: 5880 − 5147 = 733kg.
+
+### The caravans were never at risk
+
+`coachman_caravan.py` already read its figures from the panels and used the cards only as
+a cross-check, degrading to a narrated note when there were none. It keeps its own
+arithmetic check (`payload_reconciles`), which is the stronger of the two. The note now
+distinguishes *the homepage failed* from *the homepage no longer carries cards*, because
+a status code of 200 beside the words "no cards were read" invites exactly the wrong
+conclusion.

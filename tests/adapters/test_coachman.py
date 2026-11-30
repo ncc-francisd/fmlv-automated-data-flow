@@ -487,8 +487,7 @@ def test_the_panel_publishes_a_payload_that_checks_the_masses(
 ) -> None:
     """The first self-check Coachman have offered: 3500 - 3077 = 423, as printed.
 
-    Not yet used as one — the masses still come from the homepage card — but it is here
-    and it agrees.
+    Used as one since 30 November 2026 — see `_reconciles`.
     """
     for model, expected in (("VL 65", 423), ("VR 65", 401)):
         pairs = panels[model]
@@ -602,3 +601,195 @@ def test_the_automatic_is_read_from_the_range_page_prose() -> None:
     assert found is not None
     assert found[0] is True
     assert "automatic gear box" in found[1].lower()
+
+
+# --------------------------------------------------------------------------------------
+# The homepage cards went — 30 November 2026
+#
+# Coachman rebuilt the homepage into range tiles carrying a logo, a link and a model
+# count. The sections and their taxonomy term IDs survive; the per-model specification
+# cards do not, and no price, MTPLM, berth count or travelling-seat count appears
+# anywhere on the page. Run #283 collected nothing and refused to compare. Every figure
+# now comes from the technical panel that `spec_from_panel` already read.
+# --------------------------------------------------------------------------------------
+
+
+def test_the_rebuilt_homepage_carries_no_cards_at_all() -> None:
+    """Not a renamed class — the figures are not on the page in any markup.
+
+    So loosening the card pattern would find nothing to loosen it onto, and that is why
+    the fix moved the source rather than the selector.
+    """
+    html = _read("coachman_homepage_rebuilt.html")
+
+    assert coachman.parse_cards(html) == {}
+    assert "listings--posts-2-motorhome-8" in html, "the sections and term IDs survive"
+    for gone in ("MTPLM", "Berths", "Travelling seats", "Mass In Running Order"):
+        assert gone not in html
+
+
+def test_the_panel_carries_every_figure_the_card_used_to(
+    panels: dict[str, dict[str, str]],
+) -> None:
+    """Price, berths, travelling seats, length and both masses, per model."""
+    spec = coachman.spec_from_panel(panels["VL 65"])
+
+    assert spec.rrp_pounds == 86500
+    assert spec.berths == 2
+    assert spec.mh_passenger_seats_inc_driver == 4
+    assert spec.mh_length_mm == 6363
+    assert spec.mtplm_kilograms == 3500
+    assert spec.mro_kilograms == 3077
+
+
+def test_a_product_with_no_card_is_built_from_its_panel_alone(
+    panels: dict[str, dict[str, str]],
+) -> None:
+    """The state every Coachman product is in since the homepage was rebuilt."""
+    product = coachman.CoachmanProduct(
+        kind="campervan",
+        term_id=60,
+        range_label="Veloce",
+        model="VL 65",
+        title="Veloce VL 65",
+        slug="veloce-vl-65",
+        range_slug="veloce",
+        spec=coachman.spec_from_panel(panels["VL 65"]),
+    )
+
+    assert product.card is None
+    assert product.has_specifications
+    assert coachman._reconciles(product)
+
+    built = coachman._build_extracted_motorhome(product, "https://www.coachman.co.uk/", "api")
+    motorhome = built.motorhome
+
+    assert motorhome.rrp_pounds == 86500
+    assert motorhome.mtplm_kilograms == 3500
+    assert motorhome.mro_kilograms == 3077
+    assert motorhome.mh_payload_kilograms == 423
+    assert motorhome.mh_length_mm == 6363
+    assert motorhome.mh_width_mm == 2050
+    assert motorhome.mh_height_mm == 2655
+    assert motorhome.berths == 2
+    assert motorhome.mh_passenger_seats_inc_driver == 4
+    # The provenance has to say the range page, not the homepage, or a reviewer checking
+    # a weight would be sent to a page that no longer carries one.
+    assert built.provenance["mtplm_kilograms"].source_url == "https://www.coachman.co.uk/veloce/"
+    assert "technical panel" in built.provenance["rrp_pounds"].snippet
+
+
+def test_the_panel_wins_where_a_card_still_exists(panels: dict[str, dict[str, str]]) -> None:
+    """Documented precedence, not an accident of ordering.
+
+    Both are Coachman's own figures; the panel is preferred for being per model, read
+    live from the range page, and still there.
+    """
+    product = coachman.CoachmanProduct(
+        kind="campervan",
+        term_id=60,
+        range_label="Veloce",
+        model="VL 65",
+        title="Veloce VL 65",
+        slug="veloce-vl-65",
+        range_slug="veloce",
+        spec=coachman.spec_from_panel(panels["VL 65"]),
+        card=coachman.CoachmanCard(
+            kind="campervan", term_id=60, model="VL 65", rrp_pounds=1, mtplm_kilograms=2
+        ),
+    )
+
+    assert product.rrp_pounds == 86500
+    assert product.mtplm_kilograms == 3500
+
+
+def test_a_card_still_answers_where_the_panel_is_silent() -> None:
+    """A range page that loses its panel falls back rather than losing its product."""
+    product = coachman.CoachmanProduct(
+        kind="motorhome",
+        term_id=8,
+        range_label="Travel Master",
+        model="545",
+        title="Travel Master 545",
+        slug="travel-master-545",
+        spec=coachman.CoachmanSpec(mh_width_mm=2470),
+        card=coachman.CoachmanCard(
+            kind="motorhome", term_id=8, model="545", rrp_pounds=133030, berths=4
+        ),
+    )
+
+    assert product.rrp_pounds == 133030
+    assert product.berths == 4
+
+
+def test_the_width_is_never_the_mirrors_figure() -> None:
+    """The Sportivo 565's panel carries both, and FMLV's width excludes mirrors."""
+    spec = coachman.spec_from_panel(
+        {
+            "Overall Width": "2390 mm",
+            "Overall Width (including mirrors extended)": "2905mm",
+        }
+    )
+
+    assert spec.mh_width_mm == 2390
+
+
+def test_length_is_preferred_to_overall_length_where_they_disagree() -> None:
+    """Coachman print both, and they are not always the same figure.
+
+    The Sportivo 565 TRAQ reads `Length 7445mm` and `Overall Length 7453mm`. `Length` is
+    on all eleven models where `Overall Length` is missing from two, and `Length` is what
+    the homepage card called the figure FMLV already holds.
+    """
+    assert (
+        coachman.spec_from_panel({"Length": "7445mm", "Overall Length": "7453mm"}).mh_length_mm
+        == 7445
+    )
+    assert coachman.spec_from_panel({"Overall Length": "8391 mm"}).mh_length_mm == 8391
+
+
+def test_a_payload_that_contradicts_the_masses_drops_the_product() -> None:
+    """Coachman's own arithmetic, used as the self-check it has always been.
+
+    A subtraction that misses their printed Personal Payload means a row was read off
+    the wrong panel — the failure the plausibility band cannot see, because a 200kg
+    error lands comfortably inside it.
+    """
+
+    def built(mtplm: int, mro: int, payload: int) -> coachman.CoachmanProduct:
+        return coachman.CoachmanProduct(
+            kind="motorhome",
+            term_id=8,
+            range_label="Travel Master",
+            model="545",
+            title="Travel Master 545",
+            slug="travel-master-545",
+            spec=coachman.CoachmanSpec(
+                mtplm_kilograms=mtplm,
+                mro_kilograms=mro,
+                personal_payload_kilograms=payload,
+            ),
+        )
+
+    assert coachman._reconciles(built(4500, 3571, 929))
+    assert not coachman._reconciles(built(4500, 3571, 729))
+
+
+def test_a_model_publishing_no_payload_is_still_kept() -> None:
+    """The Travel Master Imperial 845 prints MTPLM and MRO and no Personal Payload.
+
+    An absent figure contradicts nothing, so it falls through to the plausibility band
+    rather than being dropped — 5880 - 5147 = 733kg, which is a real motorhome.
+    """
+    product = coachman.CoachmanProduct(
+        kind="motorhome",
+        term_id=56,
+        range_label="Travel Master Imperial",
+        model="845",
+        title="Travel Master Imperial 845",
+        slug="travel-master-imperial-845",
+        spec=coachman.CoachmanSpec(mtplm_kilograms=5880, mro_kilograms=5147),
+    )
+
+    assert product.mh_payload_kilograms == 733
+    assert coachman._reconciles(product)

@@ -924,9 +924,19 @@ def collect(
         else {}
     )
     if not cards:
+        # Two different things, and a reviewer should not have to tell them apart from a
+        # status code. Since 30 November 2026 the second is the normal state: Coachman
+        # rebuilt the homepage into range tiles and took the specification cards off it.
+        reason = (
+            f"the homepage returned {homepage.status_code}"
+            if homepage.status_code != 200
+            else "the homepage no longer carries specification cards, which Coachman "
+            "removed on or before 30 November 2026"
+        )
         on_progress(
-            f"WARNING: the homepage returned {homepage.status_code} and no cards were "
-            f"read, so the panels are recorded without their cross-check"
+            f"NOTE: {reason}, so the panels are recorded without their cross-check "
+            f"against it. Each panel still checks its own arithmetic — see "
+            f"`CoachmanCaravanSpec.payload_reconciles`"
         )
 
     products: list[CoachmanCaravanProduct] = []
