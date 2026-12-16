@@ -77,8 +77,56 @@ _AUTOMATIC_FOREIGN = (
     r"|\bautomatikgetriebe\b|\bcambio\s+automatico\b"
 )
 
+#: How a price list's base-vehicle column states the gearbox:
+#:
+#:     Delaware   Fiat Ducato 180bhp (automatic)   4,500kg   8.07m (26'4")
+#:
+#: This is the **strongest** form of the claim in the whole vocabulary — a parenthesised
+#: gearbox beside the engine is what the vehicle is built with, not what can be ordered —
+#: and until 16 December 2026 it was the one form that read as silence. Auto-Trail print
+#: their Frontier and Grande Frontier exactly like this, and nothing on that page says
+#: `gearbox` at all.
+#:
+#: **Anchored to the power figure on purpose.** A bare `(automatic)` turns up beside
+#: fridges, awnings and satellite dishes in the same documents; `180bhp (automatic)`
+#: cannot be any of them. A trim or capacity word may sit in between
+#: (`2.2 180bhp (8-speed automatic)`), so the bracket is read to its close — but the gap
+#: may not cross an opening bracket, which keeps `140bhp (manual) ... (20'9")` from
+#: reaching past the gearbox it actually names.
+_AUTOMATIC_ENGINE_COLUMN = r"\b\d{2,4}\s?(?:bhp|hp|ps|kw)\b[^(\n]{0,24}\([^)\n]*\bautomatic\b"
+
+#: An engine variant named as automatic, with **no gearbox word anywhere on the line**:
+#:
+#:     Standard engine 140BHP
+#:     140 manual    - Max. Torque 350Nm   Included
+#:     140 automatic - Max. Torque 380Nm   Cost option
+#:     180 automatic - Max. Torque 450Nm   Cost option
+#:
+#: That is Auto-Trail's Peugeot technical specification, and it is why the Adventure
+#: reached review on 16 December 2026 with the field blank while the other six Auto-Trail
+#: ranges carried `Yes`. Their Fiat documents write `Fiat 8 speed automatic gearbox`,
+#: which this vocabulary has always read. Nothing was wrong with the adapter and nothing
+#: was missing from the source: two chassis makers' documents say the same thing, and we
+#: knew only one of the two house styles.
+#:
+#: **A bare number beside `automatic` is not enough** — `3,650kg automatic` appears four
+#: lines further down the same table, on the axle loadings. So the power figure has to
+#: prove itself, in one of the two ways these documents offer:
+#:
+#: * a unit on the number — `140bhp automatic`; or
+#: * a torque figure on the same line — `140 automatic - Max. Torque 380Nm`. Nothing but
+#:   an engine is quoted in Nm, which makes it as good as the unit.
+#:
+#: The axle line satisfies neither: `kg` breaks the first, and it quotes no torque.
+_AUTOMATIC_ENGINE_VARIANT = (
+    r"\b\d{2,4}\s?(?:bhp|hp|ps|kw)\s*[\W]{0,3}\s*automatic\b"
+    r"|\b\d{2,4}\s+automatic\b[^\n]{0,60}?\b\d{2,4}\s?Nm\b"
+)
+
 _AUTOMATIC = re.compile(
-    f"{_AUTOMATIC_BOX}|{_AUTOMATIC_FOREIGN}|{_TRADE_NAME}", re.I
+    f"{_AUTOMATIC_BOX}|{_AUTOMATIC_FOREIGN}|{_TRADE_NAME}"
+    f"|{_AUTOMATIC_ENGINE_COLUMN}|{_AUTOMATIC_ENGINE_VARIANT}",
+    re.I,
 )
 
 #: A source settling the question the other way. Rare — most pages simply say nothing, and
@@ -103,6 +151,21 @@ _NO_AUTOMATIC = re.compile(
 #: exclusion `habitation` makes, for the same reason.
 _METADATA = re.compile(r"^\s*(tags|categories)\b", re.I)
 
+#: A line that asserts an automatic **and** carries a qualifier. It is still a `Yes` — the
+#: gearbox is named, so one exists — but it is the worst line in the document to quote at
+#: a reviewer, and until 16 December 2026 it was the line they got.
+#:
+#: Auto-Trail's Adventure page is the case that found this. Its footnote,
+#: `*Adventure 64 is not available with a 180bhp 8-speed automatic gearbox`, sits above
+#: the options table that prices the 140bhp automatic the 64 *can* have. Both lines
+#: assert, and the footnote comes first, so the reviewer was shown "An automatic version
+#: is offered: ... is not available with ...". That reads as a contradiction and invites
+#: the rejection of a correct value.
+#:
+#: This never changes a verdict. A whole-line denial is still matched first and across
+#: every line by `_NO_AUTOMATIC`; this only chooses between lines that already agree.
+_HEDGED = re.compile(r"\bnot\b|\bunavailable\b|\bexcept\b|\bunless\b", re.I)
+
 
 def _candidates(lines: Iterable[str]) -> list[str]:
     """Every line worth reading — collapsed whitespace, metadata dropped, options kept."""
@@ -116,15 +179,24 @@ def automatic_available_from(lines: Iterable[str]) -> tuple[bool, str] | None:
     A denial is looked for **first and across every line**, so that "automatic gearbox not
     available on this layout" is read as the `No` it is rather than matched as a `Yes` by
     the words it contains.
+
+    Where several lines assert, the one quoted back is the plainest of them — see
+    `_HEDGED`. The verdict never depends on that choice; only what a reviewer reads does.
     """
     candidates = _candidates(lines)
     for line in candidates:
         if _NO_AUTOMATIC.search(line):
             return False, line
-    for line in candidates:
-        if _AUTOMATIC.search(line):
+    asserting = [line for line in candidates if _AUTOMATIC.search(line)]
+    if not asserting:
+        return None
+    # The verdict is settled by here; this only picks which line goes in front of a
+    # reviewer. A plain statement is worth more than a footnote qualifying another
+    # model — see `_HEDGED`.
+    for line in asserting:
+        if not _HEDGED.search(line):
             return True, line
-    return None
+    return True, asserting[0]
 
 
 #: Everything that is not prose: scripts, styles, and the no-script fallback.

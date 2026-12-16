@@ -369,6 +369,10 @@ def adventure_products(
     its place immediately on the 64's length.
     """
     priced = parse_adventure_price_list(price_list_text)
+    # The same page the prices came from, kept whole for the gearbox vocabulary. Scoped
+    # to the Adventure section rather than the document: every range prices its own
+    # transmissions, and a document-wide read would put one range's answer on all seven.
+    gearbox_lines = tuple(adventure_price_list_section(price_list_text).splitlines())
     if not priced:
         on_progress(
             f"[{ADVENTURE_RANGE_LABEL}] WARNING: the 2027 price list published no "
@@ -418,6 +422,7 @@ def adventure_products(
                 ),
                 rrp_pounds=row.on_the_road_pounds if row else None,
                 parse_warnings=tuple(warnings),
+                gearbox_lines=gearbox_lines,
                 source_description=(
                     f"{_ADVENTURE_SPEC_SOURCE} (read {_ADVENTURE_SPEC_READ_ON}) joined to "
                     f"Auto-Trail's 2027 price list"
@@ -729,6 +734,20 @@ class AutoTrailProduct:
     #: row ends `Included` or `Cost option`, and `habitation._OPTION` already knows the
     #: second, which is where the phrase came from.
     spec_lines: tuple[str, ...] = ()
+    #: Lines to read the **gearbox** from, and nothing else, where `spec_lines` is empty.
+    #:
+    #: The Adventure has no technical specification PDF, so it reached review on
+    #: 16 December 2026 with `automatic_available` blank while every other Auto-Trail
+    #: product carried `Yes` — not because Auto-Trail are silent about its gearbox, but
+    #: because the one document that states it was never put in front of the reader. Its
+    #: own page of the price list prices three automatics.
+    #:
+    #: **Kept apart from `spec_lines` deliberately.** That attribute feeds
+    #: `habitation.features_from` as well, and a price list page is the wrong document
+    #: for it: the Lifestyle Pack lists an integrated microwave oven and a wind-out
+    #: awning as things you can buy, which habitation would have to argue its way back
+    #: out of. The gearbox has no such problem — an option *is* the answer there.
+    gearbox_lines: tuple[str, ...] = ()
 
     @property
     def label(self) -> str:
@@ -1200,6 +1219,11 @@ def _build_extracted_motorhome(
     """
     features = habitation.features_from(product.spec_lines)
     automatic = gearbox.automatic_available_from(product.spec_lines)
+    if automatic is None:
+        # Written out rather than an `or`, because a found `No` is the tuple
+        # `(False, line)` and reads like a miss at a glance. Only genuine silence in the
+        # specification block falls through to `gearbox_lines`.
+        automatic = gearbox.automatic_available_from(product.gearbox_lines)
     motorhome = Motorhome(
         manufacturer=MANUFACTURER,
         manufacturer_display_name=MANUFACTURER_DISPLAY_NAME,

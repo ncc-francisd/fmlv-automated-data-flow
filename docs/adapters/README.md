@@ -3494,6 +3494,60 @@ specification is full of automatic energy selection, automatic ignition, automat
 changeover and automatic levelling. Every pattern demands a gearbox word beside it or a
 chassis maker's trade name (`Hi-Matic`, `9G-Tronic`, `EAT8`, `PowerShift`, `DSG`).
 
+### One range blank and the rest `Yes` is a wording you don't know, not a silence
+
+Auto-Trail's run on 16 December 2026 put `Yes` on 27 products and left the four
+Adventures blank. The reviewer's reasonable reading was that the adapter was not looking
+hard enough, and the obvious fix was to point it at the price list — which does, plainly,
+price three automatics for that range.
+
+The actual cause was narrower. The Adventure is Auto-Trail's **Peugeot** range, and
+Peugeot's technical specification names the gearbox without ever using a gearbox word:
+
+    Standard engine 140BHP
+    140 manual    - Max. Torque 350Nm   Included
+    140 automatic - Max. Torque 380Nm   Cost option
+    180 automatic - Max. Torque 450Nm   Cost option
+
+Their Fiat and Ford documents say `Fiat 8 speed automatic gearbox`, which this vocabulary
+has read since the day it was written. Nothing was wrong with the adapter and nothing was
+missing from the source. **One manufacturer can speak in two house styles, because the
+house is the chassis maker's, not theirs** — and a field that is blank on exactly the
+range with a different base vehicle is pointing at the vocabulary, not at the scraper.
+
+So: when one range is blank and its siblings are not, open that range's document and read
+the lines around the field before widening where you look. Reaching for a second document
+would have worked here, and would have hidden a gap that affects every Peugeot-based
+range in FMLV.
+
+**What that costs when the vocabulary grows.** `140 automatic` has no gearbox word, so
+matching it means matching a bare number beside the word — and four lines below it in the
+same table sits `Max. axle loading (front/rear) - 3,650kg automatic - 1850kg/2000kg`. The
+number has to prove it is an engine, which these documents let it do two ways: a unit
+(`140bhp automatic`) or a torque figure on the same line (`- Max. Torque 380Nm`). Nothing
+but an engine is quoted in Nm. See `_AUTOMATIC_ENGINE_VARIANT`.
+
+### Quote the plainest line that agrees, not the first one
+
+The verdict and the sentence shown beside it are two decisions, and only the first was
+being made. `automatic_available_from` returned the first line that matched, and on
+Auto-Trail's Adventure price list that was the footnote:
+
+    *Adventure 64 is not available with a 180bhp 8-speed automatic gearbox
+    ...
+    140bhp 8-speed automatic gearbox   £2,375.00   £475.00   £2,850.00
+
+Both lines assert an automatic, and both are a `Yes` — the 64 is barred from the 180bhp
+automatic and can have the 140bhp one. But the reviewer was shown *"An automatic version
+is offered: ... is not available with ..."*, which reads as a contradiction and invites
+the rejection of a correct value.
+
+A reviewer cannot check a figure they have been given bad evidence for, so the line
+quoted is part of the output, not decoration. `gearbox` now prefers an assertion carrying
+no qualifier. **This cannot change a verdict** — a denial is still matched first and
+across every line — so it is safe to apply to every adapter at once, which is the only
+reason it was.
+
 ### A gearbox named as another feature's condition says nothing about the gearbox
 
 `gearbox.automatic_available_from` reads a page's lines and returns `True`, `False` or

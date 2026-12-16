@@ -781,3 +781,58 @@ published price.
 `_ON_THE_ROAD_UPLIFT_POUNDS` is now £455. It is only reachable if the Adventure cards
 cannot be read, and leaving it at £635 would have quietly reintroduced the £180 the cards
 had just corrected.
+
+
+## The Adventure's gearbox, and two chassis makers' house styles — 16 December 2026
+
+Run 284 reached review with five changed products, of which four were Adventures, and
+those four carried a blank `automatic_available` while all 27 other Auto-Trail products
+carried `Yes`. The reviewer checked the price list, found the automatics priced there in
+plain words, and asked whether the adapter was reading the brochures at all.
+
+It was. The Adventure's own technical specification states the gearbox too — in Peugeot's
+wording rather than Fiat's:
+
+| Range | Base vehicle | What the technical specification says |
+|---|---|---|
+| Expedition, V-Line Sport, Frontier, Grande Frontier, Imala | Fiat | `Fiat 8 speed automatic gearbox   Included` |
+| Excel, F-Line | Ford | `Ford 8 speed automatic gearbox   Cost option` |
+| **Adventure** | **Peugeot** | `140 automatic - Max. Torque 380Nm   Cost option` |
+
+No gearbox word at all in the third. The vocabulary in `adapters/gearbox.py` has always
+required one — deliberately, because a specification is full of automatic fridges, hobs
+and gas changeovers — so the Peugeot form read as silence. The fix is in the vocabulary,
+not in this adapter: see `_AUTOMATIC_ENGINE_VARIANT`, and the README on why a bare number
+beside `automatic` is not enough when `3,650kg automatic` sits four lines below.
+
+All 31 products now collect with `Yes`.
+
+### The price list is wired as the fallback, and is dormant
+
+`adventure_products` builds from the price list and the specification spreadsheet, for
+the days when Auto-Trail have no Adventure range page. That path now carries
+`gearbox_lines` — the Adventure page of the price list, kept whole — so the range answers
+the gearbox from either source.
+
+**Scoped to the Adventure page, not the document.** Every range prices its own
+transmissions, and the campervan Expedition page follows directly below; a document-wide
+read would put one range's answer on all seven.
+
+**Kept apart from `spec_lines`, which feeds the habitation reader as well.** A price list
+is the wrong document for that one: the Lifestyle Pack sells an integrated microwave oven
+and a wind-out awning, as things a buyer may order rather than things the vehicle has.
+The gearbox has no such problem, because there an option *is* the answer.
+
+As of this run `_adventure_range_is_published` returns true — Auto-Trail have published
+`/motorhomes-range/adventure/` and the range is collected from the site like every other,
+with a real `2027-tech-spec-adventure` PDF behind it. The price-list path is kept for the
+day they take it down again.
+
+### The 64's footnote is not a denial
+
+    *Adventure 64 is not available with a 180bhp 8-speed automatic gearbox
+
+It rules out one *engine's* automatic. Auto-Trail price a 140bhp 8-speed automatic for
+every Adventure, the 64 included, so all four are `Yes`. The footnote was, however, the
+line a reviewer was shown beside that `Yes`, because it is the first line on the page to
+mention an automatic — see the README on quoting the plainest line that agrees.

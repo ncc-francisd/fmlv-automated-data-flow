@@ -5,7 +5,7 @@ Everything here is pure parsing and joining; `collect` is not exercised.
 
 from __future__ import annotations
 
-from src.adapters import auto_trail
+from src.adapters import auto_trail, gearbox
 from src.adapters.auto_trail import (
     ADVENTURE_RANGE_LABEL,
     ADVENTURE_SPECS,
@@ -41,6 +41,25 @@ EXPEDITION VAN PRICE LIST
 54 Fiat Ducato 140bhp (manual) 3,500kg 5.41m (17'9") £45,270.00 £9,054.00 £54,324.00
 68 Fiat Ducato 140bhp (manual) 3,500kg 6.36m (20'10") £49,598.00 £9,920.00 £59,518.00
 """
+
+
+#: The same page with the blocks below the price table, which the gearbox is read from.
+#: `Integrated microwave oven` is in here deliberately: it is what the habitation reader
+#: must never be shown, and a test asserts it is not.
+PRICE_LIST_WITH_OPTIONS = PRICE_LIST.replace(
+    "\nEXPEDITION VAN PRICE LIST",
+    """
+PEUGEOT ENGINE, WEIGHT AND TRANSMISSION OPTIONS
+140bhp 8-speed automatic gearbox £2,375.00 £475.00 £2,850.00
+180bhp 8-speed automatic gearbox £4,296.00 £859.00 £5,155.00
+180bhp 8-speed automatic gearbox (with a 4,400kg heavy chassis) £5,296.00 £1,059.00 £6,355.00
+Gross vehicle weight upgrade from 3,500kg to 3,650kg before vehicle registration FOC
+LIFESTYLE PACK - £2,250.00
+Integrated wind-out awning system
+Integrated microwave oven
+
+EXPEDITION VAN PRICE LIST""",
+)
 
 
 def _spec(model: str):
@@ -245,3 +264,63 @@ def test_an_empty_price_list_collects_nothing_rather_than_guessing() -> None:
 
     assert adventure_products("", notes.append) == []
     assert any("No Adventure is collected" in n for n in notes)
+
+
+# --- the gearbox, where there is no specification document ----------------------------
+#
+# The Adventure is collected from the site whenever Auto-Trail publish a range page for
+# it, and from the price list when they do not. These cover the second of those: the
+# price-list path has to answer the gearbox too, or the range goes back to being the one
+# with a blank where every other Auto-Trail product has a `Yes`.
+
+
+def test_the_price_list_answers_the_gearbox_where_there_is_no_spec_document() -> None:
+    """The Adventure page prices three automatics; that is the whole evidence needed."""
+    products = adventure_products(PRICE_LIST_WITH_OPTIONS)
+
+    for product in products:
+        assert gearbox.automatic_available_from(product.gearbox_lines) == (
+            True,
+            "140bhp 8-speed automatic gearbox £2,375.00 £475.00 £2,850.00",
+        )
+
+
+def test_the_64s_footnote_does_not_deny_it_an_automatic() -> None:
+    """It rules out one *engine's* automatic, not the gearbox.
+
+    Auto-Trail price a 140bhp 8-speed automatic for every Adventure including the 64, so
+    all four are `Yes`. The footnote is also the wrong line to quote at a reviewer, and
+    is no longer the one they see — see `tests/adapters/test_gearbox.py`.
+    """
+    found = gearbox.automatic_available_from(
+        adventure_price_list_section(PRICE_LIST_WITH_OPTIONS).splitlines()
+    )
+
+    assert found is not None
+    assert found[0] is True
+    assert "not available" not in found[1]
+
+
+def test_the_gearbox_lines_stop_at_the_adventure_page() -> None:
+    """Every range in the document prices its own transmissions.
+
+    Reading the whole document would put one range's answer on all seven, and the
+    campervan Expedition page sits directly below this one.
+    """
+    products = adventure_products(PRICE_LIST_WITH_OPTIONS)
+    joined = "\n".join(products[0].gearbox_lines)
+
+    assert "EXPEDITION" not in joined
+
+
+def test_the_price_list_is_never_read_for_habitation() -> None:
+    """`gearbox_lines` is kept apart from `spec_lines` on purpose.
+
+    The price list's packs sell an integrated microwave oven and a wind-out awning. Those
+    are things a buyer may order, not things the vehicle has, and the habitation reader
+    must never be handed a document that lists them as products.
+    """
+    products = adventure_products(PRICE_LIST_WITH_OPTIONS)
+
+    assert products[0].spec_lines == ()
+    assert any("microwave" in line.lower() for line in products[0].gearbox_lines)

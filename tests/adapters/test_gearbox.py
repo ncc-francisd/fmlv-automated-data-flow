@@ -156,3 +156,145 @@ def test_the_line_that_justified_it_comes_back_whole() -> None:
     own wording rather than the matched fragment."""
     found = automatic_available_from(["  Optional   9-speed fully automatic gearbox*  "])
     assert found == (True, "Optional 9-speed fully automatic gearbox*")
+
+
+# --------------------------------------------------------------------------------------
+# Two chassis makers, two house styles — 16 December 2026
+#
+# Auto-Trail's Adventure reached review with `automatic_available` blank while their
+# other six ranges carried `Yes`. The Adventure is the Peugeot range, and Peugeot's
+# technical specification names the gearbox without ever using a gearbox word:
+# `140 automatic - Max. Torque 380Nm`. Fiat's says `Fiat 8 speed automatic gearbox`,
+# which this vocabulary has read since the day it was written.
+# --------------------------------------------------------------------------------------
+
+
+def test_an_engine_variant_is_an_automatic_even_with_no_gearbox_word() -> None:
+    """Peugeot's house style, straight out of Auto-Trail's 2027 Adventure spec."""
+    found = automatic_available_from(
+        [
+            "Standard engine 140BHP",
+            "Number of gears (forward) 6",
+            "140 manual - Max. Torque 350Nm Included",
+            "140 automatic - Max. Torque 380Nm Cost option",
+        ]
+    )
+
+    assert found is not None
+    assert found[0] is True
+    assert found[1] == "140 automatic - Max. Torque 380Nm Cost option"
+
+
+def test_an_axle_loading_in_the_same_table_is_not_an_engine() -> None:
+    """The reason a bare number beside `automatic` cannot be enough.
+
+    These sit four lines below the engine variants in the very same document, and they
+    carry a number, a dash and the word. What they do not carry is a unit on the number
+    or a torque figure, and that is the whole distinction.
+    """
+    assert (
+        automatic_available_from(
+            [
+                "Max. axle loading (front/rear) - 3,500kg/3,650kg automatic "
+                "- 1850kg/2000kg Cost option",
+                "Max. axle loading (front/rear) - 4,400kg automatic "
+                "- 2100kg/2400kg Cost option",
+            ]
+        )
+        is None
+    )
+
+
+def test_a_power_figure_with_its_unit_needs_no_torque() -> None:
+    """The other way the number proves it is an engine."""
+    found = automatic_available_from(["140bhp automatic Cost option"])
+
+    assert found is not None and found[0] is True
+
+
+def test_the_manual_variant_alone_is_still_silence() -> None:
+    """Naming the standard gearbox says nothing about the options list.
+
+    The same rule `_NO_AUTOMATIC` keeps for `6-speed manual`, applied to the shape that
+    sits beside the automatic variants rather than instead of them.
+    """
+    assert (
+        automatic_available_from(["140 manual - Max. Torque 350Nm Included"])
+        is None
+    )
+
+
+def test_a_price_lists_engine_column_states_the_gearbox() -> None:
+    """Auto-Trail's Frontier, where the automatic is what the vehicle is built with.
+
+    The strongest claim in the document and, until this was added, the one shape that
+    read as silence.
+    """
+    found = automatic_available_from(
+        ["Delaware Fiat Ducato 180bhp (automatic) 4,500kg 8.07m (26'4\") £95,151.00"]
+    )
+
+    assert found is not None and found[0] is True
+
+
+def test_the_manual_in_the_engine_column_reaches_no_further_than_its_own_bracket() -> None:
+    """`140bhp (manual) ... 6.37m (20'9")` must not reach the second bracket.
+
+    If it could, every manual-only row in a price list would match on the next
+    parenthesis that happened to contain the word.
+    """
+    assert (
+        automatic_available_from(
+            ["64* Peugeot Boxer 140bhp (manual) 3,500/3,650kg 6.37m (20'9\") £57,083.00"]
+        )
+        is None
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Which line a reviewer is shown — 16 December 2026
+# --------------------------------------------------------------------------------------
+
+
+def test_a_footnote_is_not_the_line_to_quote_when_a_plain_one_exists() -> None:
+    """Auto-Trail's Adventure price list, in the order the document prints it.
+
+    The footnote qualifies one model's 180bhp option; the options table prices the
+    140bhp automatic every model can have. Both assert, and the footnote comes first.
+    Quoting it gave the reviewer "An automatic version is offered: ... is not available
+    with ...", which reads as a contradiction against a value that is correct.
+    """
+    found = automatic_available_from(
+        [
+            "*Adventure 64 is not available with a 180bhp 8-speed automatic gearbox",
+            "140bhp 8-speed automatic gearbox £2,375.00 £475.00 £2,850.00",
+        ]
+    )
+
+    assert found is not None
+    assert found[0] is True
+    assert found[1] == "140bhp 8-speed automatic gearbox £2,375.00 £475.00 £2,850.00"
+
+
+def test_a_qualified_line_is_still_quoted_when_it_is_all_there_is() -> None:
+    """Better evidence than none, and the verdict was never in doubt."""
+    footnote = "*Adventure 64 is not available with a 180bhp 8-speed automatic gearbox"
+    found = automatic_available_from([footnote])
+
+    assert found == (True, footnote)
+
+
+def test_choosing_the_quoted_line_never_changes_the_verdict() -> None:
+    """A denial still wins, from wherever in the document it appears.
+
+    The preference only ever chooses between lines that already agree, so a `No` cannot
+    be turned into a `Yes` by a plainer sentence further down.
+    """
+    found = automatic_available_from(
+        [
+            "8-speed automatic gearbox £2,375.00",
+            "This layout is manual only",
+        ]
+    )
+
+    assert found is not None and found[0] is False
