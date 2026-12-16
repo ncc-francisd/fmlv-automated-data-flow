@@ -115,6 +115,17 @@ tried and refused:
 **There is no unelevated route.** Pull, working tree and service restart each need write
 access this account does not have without elevation.
 
+`ben` *is* a local administrator here, which is worth knowing before raising it:
+
+```
+> whoami /groups | Select-String "Administrators"
+BUILTIN\Administrators   Alias   S-1-5-32-544   Group used for deny only
+```
+
+*Group used for deny only* is UAC filtering the membership out of the token. The rights
+exist on the account; what is blocked is ever picking them up. So this is not a request
+for new privileges — it is a request to stop intercepting the ones already granted.
+
 ### What to ask the IT provider for
 
 Either of these fixes it permanently. The first restores the documented process; the
@@ -123,7 +134,8 @@ second unblocks code updates even if they will not permit a shell.
 1. Allow `powershell.exe` elevated on this VM for `ncc-ai1\ben`, as a standing rule
    rather than per-request. It is a server this team administers and every update needs
    a shell.
-2. Grant that account write access to the checkout:
+2. Grant that account write access to the checkout. Note it grants the **user**, not the
+   Administrators group, which a filtered token cannot use:
 
    ```
    icacls C:\apps\fmlv-automated-data-flow /grant "ncc-ai1\ben:(OI)(CI)M" /T
