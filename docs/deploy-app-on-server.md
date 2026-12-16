@@ -147,3 +147,53 @@ Restarting the service still needs elevation after (2). **Rebooting the VM does 
 job** — the service is installed `SERVICE_AUTO_START`, so it comes back on the new code —
 and a restart from `Start → Power → Restart` does not prompt for elevation. Check
 `http://192.168.16.43:8000/runs` for a run in progress first.
+
+---
+
+## Two things that wasted an hour — 16 December 2026
+
+### The app does not need Remote Desktop at all
+
+`http://192.168.16.43:8000/` opens from any browser on the network. Triggering a run and
+reading a review need nothing more than that, and the deploy VM's desktop was only ever
+being used because nobody had said so.
+
+Remote Desktop is for **deploying** — getting new code onto the server. That is the only
+thing it is needed for.
+
+### Remote Desktop may sign you in as the wrong account, and it does not look like that
+
+The deploy has always been done as `ben`, the local account on the VM. A reconnect signed
+in as `nationalcaravan\francis.doyle` instead, from a saved credential, and the symptom
+was this:
+
+```
+> whoami
+nationalcaravan\francis.doyle
+> cd C:\apps\fmlv-automated-data-flow
+cd : Cannot find path 'C:\apps\fmlv-automated-data-flow' because it does not exist.
+```
+
+**`does not exist` is the message, not `access is denied`** — the application folder reads
+as simply absent, which looks like the server has been wiped rather than like a
+permissions problem. It had not been: a run triggered through the URL above worked
+throughout.
+
+So check the account before concluding anything about the server:
+
+```powershell
+whoami            # must be ncc-ai1\ben
+Test-Path C:\apps # must be True
+```
+
+To get the right one, click **Show Options** in Remote Desktop Connection before
+connecting, delete the saved credential if one is offered, and type the user name with
+its machine prefix — `ncc-ai1\ben`, not `ben`, or Windows tries the domain again.
+
+### The Kiwi dialog can be your laptop's, not the server's
+
+PowerShell has been blocked on the laptop for a long time. If the Remote Desktop window
+is not maximised it is easy to click your own taskbar's Start button, launch PowerShell
+locally, and read the resulting Kiwi dialog as a new block on the server. **Maximise the
+Remote Desktop window first**; then the Start button at the bottom of the screen is the
+VM's.
