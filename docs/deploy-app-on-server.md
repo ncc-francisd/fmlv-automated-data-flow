@@ -10,9 +10,26 @@
 
 2. Make sure you are on the server, the remote desktop connection, before doing the rest of the instructions.
 
-3. Search for the "PowerShell" app, and choose **Run as Administrator**.
+3. **Maximise the Remote Desktop window first.** This is not housekeeping — it is the
+   step that makes the rest work.
 
-4. Navigate to the project folder:
+   With the window at less than full screen there are two taskbars on the screen, your
+   laptop's and the server's, each with its own Start button. Clicking the wrong one
+   launches PowerShell **on your own laptop**, where elevation has been blocked by the IT
+   provider for a long time. You then get Kiwi's *"We've noticed that you are trying to
+   run"* dialog and no shell — and it looks exactly like a block on the server, because
+   the dialog appears over the Remote Desktop window.
+
+   This has cost two evenings so far. Maximise the window, and the Start button at the
+   bottom of the screen is the server's.
+
+4. Search for the "PowerShell" app, and choose **Run as Administrator**.
+
+   The title bar must read **Administrator: Windows PowerShell**. If it does not, you
+   have an ordinary shell and the pull will be refused — see the permissions section
+   below.
+
+5. Navigate to the project folder:
 
    ```powershell
    cd C:\apps\fmlv-automated-data-flow\
@@ -32,16 +49,16 @@
 
    If it still says `system32`, the `cd` did not work and nothing after this will either.
 
-5. Pull down the latest copy of the source code from GitHub (NB: this will pull the `master` branch):
+6. Pull down the latest copy of the source code from GitHub (NB: this will pull the `master` branch):
 
    ```powershell
    git pull
    ```
 
    `Already up to date.` is a normal, successful answer — it means the code had already
-   arrived. Step 7 confirms what you actually have.
+   arrived. Step 8 confirms what you actually have.
 
-6. Restart the app so the running service picks up the new code:
+7. Restart the app so the running service picks up the new code:
 
    ```powershell
    Restart-Service FMLVReviewApp
@@ -58,7 +75,7 @@
    > `uv sync` is only needed when the project's **dependencies** change (`pyproject.toml`
    > or `uv.lock`), which is rare — ask if you are unsure.
 
-7. Confirm the deploy:
+8. Confirm the deploy:
 
    ```powershell
    Get-Service FMLVReviewApp; git log --oneline -1
@@ -71,17 +88,24 @@
 
 ---
 
-## When PowerShell is blocked — 16 December 2026
+## When PowerShell looks blocked — 16-17 December 2026
 
-Kiwi's application control began intercepting `powershell.exe` on this VM. The dialog
-reads *"We've noticed that you are trying to run… Is this correct?"*, and answering `Yes`
-submits a request to their technical team rather than launching anything: a couple of
-days' wait, and usually a refusal.
+**Resolved: it was the laptop's PowerShell, not the server's.** Kiwi's application
+control has never intercepted `powershell.exe` on this VM, and elevation there works
+exactly as step 4 describes. What happened twice is the Start button described in step 3.
+Read that step before concluding anything from a Kiwi dialog, and do not raise it with
+the IT provider until you have seen the dialog appear with the Remote Desktop window
+maximised.
+
+The rest of this section is what was learned while chasing it. It is still true, and
+still worth having, because it describes what an **unelevated** session can and cannot do
+on that machine.
 
 **VS Code's integrated terminal is not blocked**, and it opens in the project folder
 already. Open VS Code from the VM desktop, `File → Open Folder…`, type
 `C:\apps\fmlv-automated-data-flow` into the *Folder:* box, and use the terminal at the
-bottom. `git pull` and `git log` run there normally.
+bottom. `git pull` and `git log` run there normally — but see below: unelevated, the pull
+is refused.
 
 ### But the folder is read-only without elevation, so the pull still fails
 
@@ -126,10 +150,12 @@ BUILTIN\Administrators   Alias   S-1-5-32-544   Group used for deny only
 exist on the account; what is blocked is ever picking them up. So this is not a request
 for new privileges — it is a request to stop intercepting the ones already granted.
 
-### What to ask the IT provider for
+### What to ask the IT provider for — not needed, kept for the day it is
 
-Either of these fixes it permanently. The first restores the documented process; the
-second unblocks code updates even if they will not permit a shell.
+**Nothing was ever asked for, and nothing needs to be.** Elevation on this VM works. Both
+asks below were drafted while the block was believed to be on the server, and they are
+kept only in case a real one ever appears. Do not send either without first confirming
+the Kiwi dialog appears with the Remote Desktop window maximised.
 
 1. Allow `powershell.exe` elevated on this VM for `ncc-ai1\ben`, as a standing rule
    rather than per-request. It is a server this team administers and every update needs
@@ -161,34 +187,31 @@ being used because nobody had said so.
 Remote Desktop is for **deploying** — getting new code onto the server. That is the only
 thing it is needed for.
 
-### Remote Desktop may sign you in as the wrong account, and it does not look like that
+### An unelevated shell says the application folder does not exist
 
-The deploy has always been done as `ben`, the local account on the VM. A reconnect signed
-in as `nationalcaravan\francis.doyle` instead, from a saved credential, and the symptom
-was this:
+In an ordinary, unelevated PowerShell on this VM:
 
 ```
 > whoami
 nationalcaravan\francis.doyle
 > cd C:\apps\fmlv-automated-data-flow
 cd : Cannot find path 'C:\apps\fmlv-automated-data-flow' because it does not exist.
+> Test-Path C:\apps
+False
 ```
 
-**`does not exist` is the message, not `access is denied`** — the application folder reads
-as simply absent, which looks like the server has been wiped rather than like a
-permissions problem. It had not been: a run triggered through the URL above worked
-throughout.
+**None of that means what it says.** The folder is there; the unelevated token cannot see
+into it, and both commands report a refusal as an absence. `Test-Path` answers `False`
+when it cannot reach a path, and `Set-Location` says *does not exist* rather than *access
+is denied*. In the elevated shell, from the same account in the same session,
+`cd C:\apps\fmlv-automated-data-flow` works immediately.
 
-So check the account before concluding anything about the server:
+So this is not evidence that the server has been wiped, and not evidence that you are
+signed in as the wrong account. It is the ordinary appearance of a shell that is not
+elevated. Check the title bar for **Administrator:** before reading anything into it.
 
-```powershell
-whoami            # must be ncc-ai1\ben
-Test-Path C:\apps # must be True
-```
-
-To get the right one, click **Show Options** in Remote Desktop Connection before
-connecting, delete the saved credential if one is offered, and type the user name with
-its machine prefix — `ncc-ai1\ben`, not `ben`, or Windows tries the domain again.
+`ben` is the local account the server was built under, and signing in as him is not
+necessary: the domain account elevates there perfectly well.
 
 ### The Kiwi dialog can be your laptop's, not the server's
 
@@ -198,17 +221,15 @@ locally, and read the resulting Kiwi dialog as a new block on the server. **Maxi
 Remote Desktop window first**; then the Start button at the bottom of the screen is the
 VM's.
 
-### Granting the account you are actually signed in as
+### Deploying without elevation at all — available, unnecessary
 
-Confirmed on 17 December 2026: Remote Desktop signs Francis in as
-`nationalcaravan\francis.doyle`, and `Test-Path C:\apps` answers `False` for that
-account. Chasing `ben`'s credentials is the long way round — the short way is to grant
-the domain account the same folder access:
+If elevation ever does become unavailable, granting the signed-in account write access to
+the one folder removes the need for it:
 
 ```
 icacls C:\apps\fmlv-automated-data-flow /grant "nationalcaravan\francis.doyle:(OI)(CI)M" /T
 ```
 
-Then `git pull` runs as yourself with no elevation, and Kiwi's block on elevated
-PowerShell stops mattering for deploys. The service restart still wants admin; the
-reboot above substitutes.
+`git pull` then runs unelevated, and the service restart is replaced by a reboot. It has
+not been needed: the deploy of 17 December 2026 ran the documented way, elevated, in
+under a minute.
