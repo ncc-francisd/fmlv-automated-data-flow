@@ -126,6 +126,17 @@ A new adapter reports the habitation findings from the start — see
 more than writing them while the source is already understood, so the seven adapters
 that still lack them are done when they are next touched rather than in a sweep.
 
+### Say before a run, and the gearbox gets looked at first
+
+When a run is announced before it is triggered, check whether that manufacturer's adapter
+reads the gearbox before it goes. Thirty motorhome adapters still never ask, so their
+`automatic_available` is blank for want of looking rather than for want of a statement —
+and the cheapest moment to fix one is while someone is about to look at its output
+anyway. Add the reader, run the tests, and say whether the result is a real silence.
+
+Not every blank is a fault. Silence is the third state and is correct where a
+manufacturer says nothing — see `docs/adapters/README.md`.
+
 ### Reporting what a run found
 
 Sanity-check pipeline output before presenting it. An implausible number of new products
