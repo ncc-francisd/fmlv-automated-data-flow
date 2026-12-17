@@ -197,3 +197,18 @@ is not maximised it is easy to click your own taskbar's Start button, launch Pow
 locally, and read the resulting Kiwi dialog as a new block on the server. **Maximise the
 Remote Desktop window first**; then the Start button at the bottom of the screen is the
 VM's.
+
+### Granting the account you are actually signed in as
+
+Confirmed on 17 December 2026: Remote Desktop signs Francis in as
+`nationalcaravan\francis.doyle`, and `Test-Path C:\apps` answers `False` for that
+account. Chasing `ben`'s credentials is the long way round — the short way is to grant
+the domain account the same folder access:
+
+```
+icacls C:\apps\fmlv-automated-data-flow /grant "nationalcaravan\francis.doyle:(OI)(CI)M" /T
+```
+
+Then `git pull` runs as yourself with no elevation, and Kiwi's block on elevated
+PowerShell stops mattering for deploys. The service restart still wants admin; the
+reboot above substitutes.
