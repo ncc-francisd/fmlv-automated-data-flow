@@ -23,7 +23,28 @@
    This has cost two evenings so far. Maximise the window, and the Start button at the
    bottom of the screen is the server's.
 
-4. Search for the "PowerShell" app, and choose **Run as Administrator**.
+4. Use the **FMLV PowerShell** shortcut on the desktop, not the Start menu's PowerShell.
+
+   The Start-menu shortcut carries a custom 16-colour table — the console was recoloured
+   to mark the server out — and the result is unreadable: the first word of every command
+   is drawn in a colour that matches the background, so `git pull` appears as a blank box
+   with `pull` floating in it. The colour table lives inside the `.lnk` file and
+   overrides the console defaults, the registry and anything a profile sets, so there is
+   nothing to fix in PowerShell itself.
+
+   **FMLV PowerShell** is a plain shortcut to the same executable with no colour table,
+   already marked run-as-administrator. If it is ever missing, two commands rebuild it:
+
+   ```powershell
+   $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\FMLV PowerShell.lnk"); $s.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; $s.Save()
+   $p = "$env:USERPROFILE\Desktop\FMLV PowerShell.lnk"; $b = [IO.File]::ReadAllBytes($p); $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($p, $b)
+   ```
+
+   The second line is what sets run-as-administrator; there is no way to tick that box
+   through the shortcut API.
+
+   The wallpaper reads THIS IS THE AI SERVER, which does the same job as the recoloured
+   console without breaking anything that writes in colour.
 
    The title bar must read **Administrator: Windows PowerShell**. If it does not, you
    have an ordinary shell and the pull will be refused — see the permissions section
