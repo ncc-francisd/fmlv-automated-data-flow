@@ -49,6 +49,18 @@
 
    If it still says `system32`, the `cd` did not work and nothing after this will either.
 
+   **A profile can do this step for you.** A shortcut's "Start in" folder is ignored by
+   *Run as administrator*, which always opens in `system32`, but a PowerShell profile runs
+   whatever way the shell was launched. One line, pasted once, and every future shell
+   opens in the project folder:
+
+   ```powershell
+   Set-Content -Path $PROFILE.CurrentUserAllHosts -Encoding utf8 -Value 'if (Test-Path "C:\apps\fmlv-automated-data-flow") { Set-Location "C:\apps\fmlv-automated-data-flow" }'
+   ```
+
+   Keep the `Test-Path` guard. Unelevated, that folder is invisible to the account, so
+   without it every shell you open for anything else starts with a red error.
+
 6. Pull down the latest copy of the source code from GitHub (NB: this will pull the `master` branch):
 
    ```powershell
