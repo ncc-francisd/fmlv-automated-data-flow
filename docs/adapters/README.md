@@ -389,6 +389,26 @@ by side — but phrased as settled, not as a query. A note that asks a question 
 answered reappears on every run forever, which is the same failure as a re-proposed figure
 that was rejected once. `beauer.price_note` is the worked example.
 
+### The house conversion rate is 1.15 euros per pound, so a euro price is divided
+
+The rule above names "the house conversion rate" without giving it. It is **1.15 euros to
+the pound**, chosen by the requester, and the unit is the thing to be careful about: the
+figure is *euros per pound*, so a euro price is **divided** by it. Multiplying produces a
+number about a third too large, and nothing downstream would catch it — an inflated price
+is as plausible as a correct one.
+
+It is deliberately a round, stale figure rather than a live rate. A price that moved every
+time the markets did would propose a change on every run forever.
+
+**Say what the figure is in the provenance.** A converted price is not a UK on-the-road
+price: it is the manufacturer's **domestic, VAT-inclusive** price expressed in pounds, and
+it excludes whatever a UK importer adds. Word it that way wherever it is emitted.
+
+Three adapters each hold their own constant — `beauer.EUROS_PER_POUND`,
+`frankia.EUR_PER_GBP_RATE` and `tab.py` — which is three places to change if the requester
+ever moves it. Use the same value and the same direction, and say in the adapter that the
+rate is the house one rather than this brand's.
+
 ### A side-by-side PDF table may still yield the one row you need
 
 The standing warning about brochure spec tables is that columns cannot be recovered:

@@ -36,7 +36,8 @@ The instruction does not need to be permanent. This file should evolve as the te
 Keep additions concise and place them in the most relevant section.
 
 If a newer instruction conflicts with an older instruction:
-- follow the newer instruction
+- follow the newer instruction, unless it would overturn a settled data rule — see
+  "More than one person gives instructions here"
 - update CLAUDE.md so it reflects the current team preference
 - remove or revise the outdated instruction
 - do not leave contradictory guidance in the file
@@ -97,6 +98,27 @@ Before making significant changes:
 - prefer the smallest safe change that achieves the requested outcome
 
 When a user corrects Claude's approach, treat that correction as potentially useful shared guidance and consider whether CLAUDE.md should be updated.
+
+### More than one person gives instructions here
+
+Francis Doyle and Oliver Mills both work on this repository, on separate machines and in
+separate sessions. Only what is **in the repository** is shared between them: CLAUDE.md,
+`docs/adapters/README.md` and the per-manufacturer notes. Anything a session remembers
+privately is not, so a rule worth keeping goes into one of those files on the day it is
+settled, not into a reply.
+
+A settled data rule in `docs/adapters/README.md` carries the date it was decided and
+often the words it was decided in. **Do not quietly overturn one on a single person's
+say-so.** Name the rule, say who settled it and when, and ask for that to be confirmed
+before acting. If it is confirmed, rewrite the rule in the README with the new date and
+reasoning, so the next session inherits the decision and not the argument.
+
+That applies to rules, not to readings. Which of two documents to believe for one
+manufacturer, or what a particular figure means, is an ordinary judgement — make it and
+say what was decided.
+
+Before changing anything, `git pull`. Say which manufacturer is being worked on, so two
+people do not run and upload the same one: a bad upload is not undone by a second one.
 
 ### Asking the user
 
