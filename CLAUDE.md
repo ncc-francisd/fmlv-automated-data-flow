@@ -117,8 +117,17 @@ That applies to rules, not to readings. Which of two documents to believe for on
 manufacturer, or what a particular figure means, is an ordinary judgement — make it and
 say what was decided.
 
+Name the person in a new ruling — "settled by Francis on 18 December 2026" — rather
+than writing "the requester", which no longer says who.
+
 Before changing anything, `git pull`. Say which manufacturer is being worked on, so two
 people do not run and upload the same one: a bad upload is not undone by a second one.
+
+**An adapter fix reaches the other person only once it is deployed.** Runs happen on the
+VM's one checkout, so both people are always running the same code — which is why a fix
+that is pushed but not pulled onto the VM is the one way they can get different results,
+and it fails silently. Push and deploy in the same sitting, and say that the deploy is
+done rather than that the fix is done.
 
 ### Asking the user
 
